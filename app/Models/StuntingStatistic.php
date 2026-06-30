@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class StuntingStatistic extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'nama_puskesmas',
+        'kecamatan',
+        'tahun',
+        'balita',
+
+        'bbu_sk',
+        'bbu_k',
+        'bbu_n',
+        'bbu_rl',
+
+        'tbu_sp',
+        'tbu_p',
+        'tbu_n',
+        'tbu_t',
+
+        'bbtb_gb',
+        'bbtb_gk',
+        'bbtb_n',
+        'bbtb_gl',
+        'bbtb_ob',
+
+        'stunting',
+        'wasting',
+        'underweight',
+        'prevalence',
+    ];
+
+    protected $appends = [
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tahun' => 'integer',
+            'balita' => 'integer',
+
+            'bbu_sk' => 'integer',
+            'bbu_k' => 'integer',
+            'bbu_n' => 'integer',
+            'bbu_rl' => 'integer',
+
+            'tbu_sp' => 'integer',
+            'tbu_p' => 'integer',
+            'tbu_n' => 'integer',
+            'tbu_t' => 'integer',
+
+            'bbtb_gb' => 'integer',
+            'bbtb_gk' => 'integer',
+            'bbtb_n' => 'integer',
+            'bbtb_gl' => 'integer',
+            'bbtb_ob' => 'integer',
+
+            'stunting' => 'integer',
+            'wasting' => 'integer',
+            'underweight' => 'integer',
+            'prevalence' => 'float',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (StuntingStatistic $statistic) {
+            $balita = (int) $statistic->balita;
+            $stunting = (int) $statistic->stunting;
+
+            $statistic->prevalence = $balita > 0
+                ? round(($stunting / $balita) * 100, 2)
+                : 0;
+        });
+    }
+
+    protected function status(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => self::statusFromPrevalence(
+                (float) $this->prevalence
+            )
+        );
+    }
+
+    public static function statusFromPrevalence(
+        float $prevalence
+    ): string {
+        if ($prevalence > 10) {
+            return 'Stunting';
+        }
+
+        if ($prevalence >= 5) {
+            return 'Stunting Sedang';
+        }
+
+        return 'Normal';
+    }
+}
