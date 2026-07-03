@@ -16,6 +16,14 @@ class Stunting extends Model
         'status',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
+
     public function statistics(): HasMany
     {
         return $this->hasMany(

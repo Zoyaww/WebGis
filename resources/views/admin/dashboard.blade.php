@@ -9,7 +9,9 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Admin — WebGIS Stunting Tanah Laut</title>
+    <title>
+        Dashboard Admin — WebGIS Stunting Tanah Laut
+    </title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
@@ -42,7 +44,10 @@
                 href="{{ route('admin.dashboard') }}"
                 class="nav-item active"
             >
-                <span class="nav-icon">📊</span>
+                <span class="nav-icon">
+                    📊
+                </span>
+
                 Dashboard
             </a>
 
@@ -50,7 +55,10 @@
                 href="{{ route('admin.stuntings.index') }}"
                 class="nav-item"
             >
-                <span class="nav-icon">📋</span>
+                <span class="nav-icon">
+                    📋
+                </span>
+
                 Data Stunting
             </a>
 
@@ -65,14 +73,19 @@
                 href="{{ route('logout') }}"
                 class="nav-item"
             >
-                <span class="nav-icon">🚪</span>
+                <span class="nav-icon">
+                    🚪
+                </span>
+
                 Logout
             </a>
         </nav>
 
         <div class="sidebar-footer">
             <div class="sidebar-user">
-                <span>👤</span>
+                <span>
+                    👤
+                </span>
 
                 <span>
                     {{ auth()->user()?->username
@@ -94,33 +107,10 @@
 
             <div class="topbar-right">
 
-                {{-- PILIH MODE GRAFIK --}}
-                <div class="topbar-filter-group">
-                    <label for="chartMode">
-                        Tampilan Grafik
-                    </label>
-
-                    <select
-                        class="filter-select"
-                        id="chartMode"
-                    >
-                        <option value="five-years">
-                            5 Tahun Terakhir
-                        </option>
-
-                        <option value="one-year">
-                            1 Tahun
-                        </option>
-                    </select>
-                </div>
-
                 {{-- PILIH TAHUN --}}
                 <div class="topbar-filter-group">
-                    <label
-                        for="globalTahun"
-                        id="globalTahunLabel"
-                    >
-                        Tahun Akhir
+                    <label for="globalTahun">
+                        Tahun Data
                     </label>
 
                     <select
@@ -131,7 +121,8 @@
                             <option
                                 value="{{ $tahun }}"
                                 @selected(
-                                    (int) $tahun === (int) $tahunAktif
+                                    (int) $tahun
+                                    === (int) $tahunAktif
                                 )
                             >
                                 {{ $tahun }}
@@ -165,6 +156,7 @@
             {{-- KPI --}}
             <div class="kpi-grid">
 
+                {{-- ZONA MERAH --}}
                 <div class="kpi red">
                     <div class="kpi-icon">
                         🔴
@@ -189,6 +181,7 @@
                     </div>
                 </div>
 
+                {{-- ZONA KUNING --}}
                 <div class="kpi yellow">
                     <div class="kpi-icon">
                         🟡
@@ -207,12 +200,13 @@
 
                     <div
                         class="kpi-sub neutral"
-                        id="kpiZonaKuningPct"
+                        id="kpiZonaKuningSub"
                     >
                         —
                     </div>
                 </div>
 
+                {{-- ZONA HIJAU --}}
                 <div class="kpi green">
                     <div class="kpi-icon">
                         🟢
@@ -231,12 +225,13 @@
 
                     <div
                         class="kpi-sub down"
-                        id="kpiZonaHijauPct"
+                        id="kpiZonaHijauSub"
                     >
                         —
                     </div>
                 </div>
 
+                {{-- PREVALENSI KABUPATEN --}}
                 <div class="kpi blue">
                     <div class="kpi-icon">
                         📍
@@ -261,24 +256,61 @@
                     </div>
                 </div>
             </div>
+{{-- TREN PREVALENSI TAHUNAN --}}
+<div
+    class="chart-card"
+    style="margin-bottom: 1.25rem;"
+>
+    <div class="chart-header">
+        <div>
+            <div
+                class="chart-title"
+                id="trendChartTitle"
+            >
+                Tren Prevalensi Stunting Tahunan
+            </div>
 
+            <div
+                class="chart-sub"
+                id="trendChartSub"
+            >
+                Memuat tren seluruh tahun...
+            </div>
+        </div>
+
+        <div
+            class="chart-badge"
+            id="trendChartBadge"
+        >
+            Tahunan
+        </div>
+    </div>
+
+    <div
+        class="chart-wrap"
+        style="height: 320px;"
+    >
+        <canvas id="chartTrendTahunan"></canvas>
+    </div>
+</div>
             {{-- GRAFIK UTAMA --}}
+            
             <div class="chart-grid-top">
 
-                {{-- GRAFIK 1 / 5 TAHUN --}}
+                {{-- PREVALENSI PER PUSKESMAS --}}
                 <div class="chart-card">
                     <div class="chart-header">
                         <div>
                             <div
                                 class="chart-title"
-                                id="trendChartTitle"
+                                id="prevalenceChartTitle"
                             >
-                                Grafik Prevalensi Stunting
+                                Prevalensi Stunting per Puskesmas
                             </div>
 
                             <div
                                 class="chart-sub"
-                                id="trendChartSub"
+                                id="prevalenceChartSub"
                             >
                                 Memuat data grafik...
                             </div>
@@ -286,9 +318,9 @@
 
                         <div
                             class="chart-badge"
-                            id="trendChartBadge"
+                            id="prevalenceChartBadge"
                         >
-                            —
+                            {{ $tahunAktif }}
                         </div>
                     </div>
 
@@ -296,7 +328,7 @@
                         class="chart-wrap"
                         style="height: 320px;"
                     >
-                        <canvas id="chartTren"></canvas>
+                        <canvas id="chartPrevalensi"></canvas>
                     </div>
                 </div>
 
@@ -341,7 +373,8 @@
                                 class="chart-sub"
                                 id="bbuSub"
                             >
-                                Distribusi status gizi · {{ $tahunAktif }}
+                                Distribusi status gizi ·
+                                {{ $tahunAktif }}
                             </div>
                         </div>
                     </div>
@@ -366,7 +399,8 @@
                                 class="chart-sub"
                                 id="tbuSub"
                             >
-                                Distribusi status gizi · {{ $tahunAktif }}
+                                Distribusi status gizi ·
+                                {{ $tahunAktif }}
                             </div>
                         </div>
                     </div>
@@ -391,7 +425,8 @@
                                 class="chart-sub"
                                 id="bbtbSub"
                             >
-                                Distribusi status gizi · {{ $tahunAktif }}
+                                Distribusi status gizi ·
+                                {{ $tahunAktif }}
                             </div>
                         </div>
                     </div>
@@ -410,14 +445,16 @@
                 <div class="table-head">
                     <div>
                         <div class="table-head-title">
-                            Ranking Puskesmas — Prevalensi Stunting
+                            Ranking Puskesmas —
+                            Prevalensi Stunting
                         </div>
 
                         <div
                             class="table-head-sub"
                             id="rankingSub"
                         >
-                            Diurutkan dari tertinggi · {{ $tahunAktif }}
+                            Diurutkan dari tertinggi ·
+                            {{ $tahunAktif }}
                         </div>
                     </div>
                 </div>
@@ -426,29 +463,48 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Puskesmas</th>
-                                <th>Kecamatan</th>
-                                <th class="c">Balita</th>
-                                <th class="c">Stunting</th>
-                                <th class="c">Wasting</th>
-                                <th class="c">Underweight</th>
+                                <th>
+                                    #
+                                </th>
 
-                                @foreach ($tahunUrut as $tahun)
-                                    <th class="c">
-                                        Prev {{ $tahun }}
-                                    </th>
-                                @endforeach
+                                <th>
+                                    Puskesmas
+                                </th>
 
-                                <th class="c">Tren</th>
-                                <th class="c">Status</th>
+                                <th>
+                                    Kecamatan
+                                </th>
+
+                                <th class="c">
+                                    Balita
+                                </th>
+
+                                <th class="c">
+                                    Stunting
+                                </th>
+
+                                <th class="c">
+                                    Wasting
+                                </th>
+
+                                <th class="c">
+                                    Underweight
+                                </th>
+
+                                <th class="c">
+                                    Prevalensi
+                                </th>
+
+                                <th class="c">
+                                    Status
+                                </th>
                             </tr>
                         </thead>
 
                         <tbody id="rankingBody">
                             <tr>
                                 <td
-                                    colspan="{{ 10 + count($tahunUrut) }}"
+                                    colspan="9"
                                     class="c"
                                 >
                                     Memuat data...
@@ -463,14 +519,24 @@
     </div>
 
     {{-- DATA DARI CONTROLLER --}}
-    <script>
-        window.stuntingDashboard = @json([
-            'data' => $dashboardData,
-            'defaultYear' => $tahunAktif,
-        ]);
-    </script>
+   {{-- DATA DARI CONTROLLER --}}
+@php
+    $dashboardPayload = [
+        'data' => $dashboardData ?? [],
+        'years' => collect($tahunTersedia ?? [])
+            ->map(fn ($tahun) => (int) $tahun)
+            ->values()
+            ->all(),
+        'defaultYear' => (int) ($tahunAktif ?? now()->year),
+    ];
+@endphp
 
-    <script src="{{ asset('js/admin-stunting-dashboard.js') }}"></script>
+<script>
+    window.stuntingDashboard = {{ Illuminate\Support\Js::from($dashboardPayload) }};
+</script>
+
+<script src="{{ asset('js/admin-stunting-dashboard.js') }}"></script>
+
 </body>
 
 </html>

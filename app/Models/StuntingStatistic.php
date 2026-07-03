@@ -73,22 +73,42 @@ class StuntingStatistic extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (StuntingStatistic $statistic) {
-            $balita = (int) $statistic->balita;
-            $stunting = (int) $statistic->stunting;
+        static::saving(
+            function (
+                StuntingStatistic $statistic
+            ) {
+                $balita = max(
+                    0,
+                    (int) $statistic->balita
+                );
 
-            $statistic->prevalence = $balita > 0
-                ? round(($stunting / $balita) * 100, 2)
-                : 0;
-        });
+                $stunting = max(
+                    0,
+                    (int) $statistic->stunting
+                );
+
+                /*
+                 * Prevalensi tidak diambil dari form.
+                 * Server selalu menghitung ulang.
+                 */
+                $statistic->prevalence =
+                    $balita > 0
+                        ? round(
+                            ($stunting / $balita) * 100,
+                            2
+                        )
+                        : 0;
+            }
+        );
     }
 
     protected function status(): Attribute
     {
         return Attribute::make(
-            get: fn () => self::statusFromPrevalence(
-                (float) $this->prevalence
-            )
+            get: fn () =>
+                self::statusFromPrevalence(
+                    (float) $this->prevalence
+                )
         );
     }
 

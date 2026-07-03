@@ -21,12 +21,14 @@
         <div class="card-header">
             <div>
                 <div class="card-title">
-                    Tambah Data Puskesmas
+                    Tambah atau Perbarui Statistik Puskesmas
                 </div>
 
                 <div class="card-subtitle">
-                    Masukkan identitas Puskesmas dan statistik
-                    untuk satu tahun.
+                    Pilih Puskesmas yang sudah tersedia
+                    atau tambahkan Puskesmas baru.
+                    Data 2023–2025 dapat dibuka
+                    melalui pilihan Tahun Data.
                 </div>
             </div>
         </div>
@@ -40,8 +42,21 @@
             <div class="card-body">
                 @include('admin.stunting._form', [
                     'stunting' => null,
-                    'statistik' => $statistik ?? null,
-                    'statisticsByYear' => $statisticsByYear ?? collect(),
+
+                    'statistik' =>
+                        $statistik ?? null,
+
+                    'statisticsByYear' =>
+                        $statisticsByYear ?? collect(),
+
+                    'puskesmasOptions' =>
+                        $puskesmasOptions ?? [],
+
+                    'tahunOptions' =>
+                        $tahunOptions ?? [],
+
+                    'defaultYear' =>
+                        $defaultYear ?? now()->year,
                 ])
             </div>
 
