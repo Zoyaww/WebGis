@@ -6,16 +6,148 @@
 
 @section('topbar-actions')
     <a
-        href="{{ route('admin.stuntings.create', [
-            'tahun' => $tahunAktif,
-        ]) }}"
+        href="{{ route('admin.stuntings.import.template') }}"
+        class="btn"
+    >
+        ⬇ Template Excel
+    </a>
+
+    <a
+        href="{{ route('admin.stuntings.import') }}"
         class="btn btn-primary"
     >
-        ＋ Tambah Data
+        📥 Import Excel
     </a>
 @endsection
 
+
+@push('styles')
+    <style>
+        .year-manager {
+            margin-bottom: 1rem;
+        }
+
+        .year-manager-form {
+            display: flex;
+            align-items: flex-end;
+            gap: .65rem;
+            flex-wrap: wrap;
+        }
+
+        .year-manager-form .form-group {
+            min-width: 180px;
+        }
+
+        .year-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .4rem;
+            margin-top: .85rem;
+        }
+    </style>
+@endpush
+
 @section('content')
+    <div class="card year-manager">
+        <div class="card-header">
+            <div>
+                <div class="card-title">
+                    Tambah Tahun Data
+                </div>
+
+                <div class="card-subtitle">
+                    Tambahkan tahun baru seperti 2027, 2028, dan seterusnya
+                    sebelum mengimport data Excel.
+                </div>
+            </div>
+
+            <form
+                method="POST"
+                action="{{ route('admin.stunting-years.store') }}"
+                class="year-manager-form"
+            >
+                @csrf
+
+                <div class="form-group">
+                    <label
+                        for="tahun_baru"
+                        class="form-label"
+                    >
+                        Tahun Baru
+                    </label>
+
+                    <input
+                        type="number"
+                        name="tahun_baru"
+                        id="tahun_baru"
+                        class="form-control @error('tahun_baru') is-invalid @enderror"
+                        value="{{ old('tahun_baru', $tahunBerikutnya) }}"
+                        min="2026"
+                        max="2100"
+                        required
+                    >
+
+                    @error('tahun_baru')
+                        <div class="error-message">
+                            {{ $message }}
+                        </div>
+                    @enderror
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    ＋ Tambah Tahun
+                </button>
+            </form>
+        </div>
+
+        <div class="card-body">
+            <div class="form-help">
+                Tahun yang sudah tersedia:
+            </div>
+
+            <div class="year-list">
+                @foreach ($tahunTersedia as $tahun)
+                    <a
+                        href="{{ route('admin.stuntings.index', ['tahun' => $tahun]) }}"
+                        class="badge {{ (int) $tahun === (int) $tahunAktif
+                            ? 'badge-green'
+                            : 'badge-neutral' }}"
+                        style="text-decoration: none;"
+                    >
+                        @if (in_array(
+                            (int) $tahun,
+                            $tahunTerkunci,
+                            true
+                        ))
+                            🔒
+                        @endif
+
+                        {{ $tahun }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    <div
+        class="alert {{ $tahunDikunci
+            ? 'alert-error'
+            : 'alert-success' }}"
+    >
+        @if ($tahunDikunci)
+            <strong>Data historis terkunci.</strong>
+            Tahun {{ $tahunAktif }} hanya dapat dilihat dan tidak dapat
+            diedit, dihapus, atau ditimpa melalui import Excel.
+        @else
+            <strong>Pengelolaan melalui Excel.</strong>
+            Input manual telah dinonaktifkan. Penambahan dan pembaruan
+            data dilakukan melalui menu Import Excel.
+        @endif
+    </div>
+
     <div class="card">
         <div class="card-header">
             <div>
@@ -25,6 +157,7 @@
 
                 <div class="card-subtitle">
                     Statistik stunting berdasarkan tahun yang dipilih.
+                    Tahun terkunci: {{ implode(', ', $tahunTerkunci) }}.
                 </div>
             </div>
 
@@ -53,6 +186,13 @@
                                 )
                             >
                                 {{ $tahun }}
+                                @if (in_array(
+                                    (int) $tahun,
+                                    $tahunTerkunci,
+                                    true
+                                ))
+                                    — Terkunci
+                                @endif
                             </option>
                         @endforeach
                     </select>
@@ -88,7 +228,7 @@
                         <th class="text-center">Underweight</th>
                         <th class="text-center">Prevalensi</th>
                         <th class="text-center">Status</th>
-                        <th class="text-center">Aksi</th>
+                        <th class="text-center">Pengelolaan</th>
                     </tr>
                 </thead>
 
@@ -181,7 +321,7 @@
                             </td>
 
                             <td class="text-center">
-                                @if (!$statistik)
+                                @if (! $statistik)
                                     <span class="badge badge-neutral">
                                         Belum ada data
                                     </span>
@@ -201,43 +341,15 @@
                             </td>
 
                             <td class="text-center">
-                                <div class="action-buttons">
-                                    <a
-                                        href="{{ route(
-                                            'admin.stuntings.edit',
-                                            [
-                                                'stunting' => $item,
-                                                'tahun' => $tahunAktif,
-                                            ]
-                                        ) }}"
-                                        class="btn"
-                                    >
-                                        ✏️ Edit
-                                    </a>
-
-                                    <form
-                                        method="POST"
-                                        action="{{ route(
-                                            'admin.stuntings.destroy',
-                                            $item
-                                        ) }}"
-                                        onsubmit="
-                                            return confirm(
-                                                'Hapus Puskesmas {{ addslashes($item->nama) }} beserta seluruh statistik tahunannya?'
-                                            );
-                                        "
-                                    >
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-danger"
-                                        >
-                                            🗑️ Hapus
-                                        </button>
-                                    </form>
-                                </div>
+                                @if ($tahunDikunci)
+                                    <span class="badge badge-neutral">
+                                        🔒 Terkunci
+                                    </span>
+                                @else
+                                    <span class="badge badge-green">
+                                        Excel
+                                    </span>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -246,7 +358,8 @@
                                 colspan="12"
                                 class="empty-state"
                             >
-                                Belum ada data Puskesmas.
+                                Belum ada data Puskesmas untuk tahun
+                                {{ $tahunAktif }}.
                             </td>
                         </tr>
                     @endforelse

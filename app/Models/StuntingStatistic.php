@@ -10,6 +10,15 @@ class StuntingStatistic extends Model
 {
     use HasFactory;
 
+    /**
+     * Data historis yang tidak boleh diubah dari halaman admin.
+     */
+    public const LOCKED_YEARS = [
+        2023,
+        2024,
+        2025,
+    ];
+
     protected $fillable = [
         'nama_puskesmas',
         'kecamatan',
@@ -109,6 +118,15 @@ class StuntingStatistic extends Model
                 self::statusFromPrevalence(
                     (float) $this->prevalence
                 )
+        );
+    }
+
+    public static function isLockedYear(int $year): bool
+    {
+        return in_array(
+            $year,
+            self::LOCKED_YEARS,
+            true
         );
     }
 

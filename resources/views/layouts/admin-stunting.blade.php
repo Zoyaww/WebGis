@@ -711,8 +711,18 @@
             </div>
 
             <a
-                href="{{ route('admin.dashboard') }}"
+                href="{{ route('home') }}"
                 class="nav-item"
+            >
+                <span class="nav-icon">🏠</span>
+                Halaman Utama
+            </a>
+
+            <a
+                href="{{ route('admin.dashboard') }}"
+                class="nav-item {{ request()->routeIs('admin.dashboard')
+                    ? 'active'
+                    : '' }}"
             >
                 <span class="nav-icon">📊</span>
                 Dashboard
@@ -720,13 +730,23 @@
 
             <a
                 href="{{ route('admin.stuntings.index') }}"
-                class="nav-item active"
+                class="nav-item {{ request()->routeIs('admin.stuntings.index')
+                    ? 'active'
+                    : '' }}"
             >
                 <span class="nav-icon">📋</span>
                 Data Stunting
             </a>
 
-          
+            <a
+                href="{{ route('admin.stuntings.import') }}"
+                class="nav-item {{ request()->routeIs('admin.stuntings.import*')
+                    ? 'active'
+                    : '' }}"
+            >
+                <span class="nav-icon">📥</span>
+                Import Excel
+            </a>
 
             <div
                 class="nav-section-label"

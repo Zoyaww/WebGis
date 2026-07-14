@@ -7,15 +7,13 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RekapKecamatanController;
 use App\Http\Controllers\RekapPuskesmasController;
 use App\Http\Controllers\StuntingController;
+use App\Http\Controllers\StuntingImportController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | Halaman Publik
 |--------------------------------------------------------------------------
-|
-| Pengunjung tidak perlu login untuk membuka peta.
-|
 */
 
 Route::get('/', [DashboardController::class, 'index'])
@@ -30,11 +28,13 @@ Route::get('/api/stuntings', [StuntingController::class, 'api'])
 |--------------------------------------------------------------------------
 */
 
-Route::get('/login', [LoginController::class, 'showLogin'])
-    ->name('login');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLogin'])
+        ->name('login');
 
-Route::post('/login', [LoginController::class, 'login'])
-    ->name('login.post');
+    Route::post('/login', [LoginController::class, 'login'])
+        ->name('login.post');
+});
 
 Route::get('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
@@ -44,29 +44,83 @@ Route::get('/logout', [LoginController::class, 'logout'])
 |--------------------------------------------------------------------------
 | Halaman Admin
 |--------------------------------------------------------------------------
-|
-| Hanya admin yang sudah login yang dapat mengakses bagian ini.
-|
 */
 
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+
+        /*
+        |--------------------------------------------------------------------------
+        | Dashboard Admin
+        |--------------------------------------------------------------------------
+        */
+
         Route::get(
             '/dashboard',
             [AdminDashboardController::class, 'index']
         )->name('dashboard');
 
-        Route::resource(
-            'stuntings',
-            AdminController::class
-        )->except(['show']);
+        /*
+        |--------------------------------------------------------------------------
+        | Data Stunting
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/stuntings',
+            [AdminController::class, 'index']
+        )->name('stuntings.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Tambah Tahun
+        |--------------------------------------------------------------------------
+        */
+
+        Route::post(
+            '/stunting-years',
+            [AdminController::class, 'storeYear']
+        )->name('stunting-years.store');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Import Excel
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/stuntings/import',
+            [StuntingImportController::class, 'create']
+        )->name('stuntings.import');
+
+        Route::post(
+            '/stuntings/import',
+            [StuntingImportController::class, 'store']
+        )->name('stuntings.import.store');
+
+        Route::get(
+            '/stuntings/template-excel',
+            [StuntingImportController::class, 'template']
+        )->name('stuntings.import.template');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Rekap Kecamatan
+        |--------------------------------------------------------------------------
+        */
 
         Route::resource(
             'rekap-kecamatan',
             RekapKecamatanController::class
         );
+
+        /*
+        |--------------------------------------------------------------------------
+        | Rekap Puskesmas
+        |--------------------------------------------------------------------------
+        */
 
         Route::resource(
             'rekap-puskesmas',

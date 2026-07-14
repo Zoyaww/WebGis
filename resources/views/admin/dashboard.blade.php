@@ -41,6 +41,17 @@
             </div>
 
             <a
+                href="{{ route('home') }}"
+                class="nav-item"
+            >
+                <span class="nav-icon">
+                    🏠
+                </span>
+
+                Halaman Utama
+            </a>
+
+            <a
                 href="{{ route('admin.dashboard') }}"
                 class="nav-item active"
             >
@@ -60,6 +71,17 @@
                 </span>
 
                 Data Stunting
+            </a>
+
+            <a
+                href="{{ route('admin.stuntings.import') }}"
+                class="nav-item"
+            >
+                <span class="nav-icon">
+                    📥
+                </span>
+
+                Import Excel
             </a>
 
             <div
