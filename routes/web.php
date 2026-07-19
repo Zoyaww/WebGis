@@ -64,17 +64,6 @@ Route::middleware(['auth', 'admin'])
 
         /*
         |--------------------------------------------------------------------------
-        | Data Stunting
-        |--------------------------------------------------------------------------
-        */
-
-        Route::get(
-            '/stuntings',
-            [AdminController::class, 'index']
-        )->name('stuntings.index');
-
-        /*
-        |--------------------------------------------------------------------------
         | Tambah Tahun
         |--------------------------------------------------------------------------
         */
@@ -88,6 +77,10 @@ Route::middleware(['auth', 'admin'])
         |--------------------------------------------------------------------------
         | Import Excel
         |--------------------------------------------------------------------------
+        |
+        | Route tetap tersedia, tetapi tidak perlu dibuat sebagai
+        | menu terpisah pada sidebar.
+        |
         */
 
         Route::get(
@@ -104,6 +97,21 @@ Route::middleware(['auth', 'admin'])
             '/stuntings/template-excel',
             [StuntingImportController::class, 'template']
         )->name('stuntings.import.template');
+
+        /*
+        |--------------------------------------------------------------------------
+        | CRUD Data Stunting
+        |--------------------------------------------------------------------------
+        |
+        | Tahun 2026 dan seterusnya dapat menggunakan CRUD.
+        | Tahun 2023–2025 dikunci melalui AdminController.
+        |
+        */
+
+        Route::resource(
+            'stuntings',
+            AdminController::class
+        )->except(['show']);
 
         /*
         |--------------------------------------------------------------------------

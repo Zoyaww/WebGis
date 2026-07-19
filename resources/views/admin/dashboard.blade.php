@@ -73,17 +73,6 @@
                 Data Stunting
             </a>
 
-            <a
-                href="{{ route('admin.stuntings.import') }}"
-                class="nav-item"
-            >
-                <span class="nav-icon">
-                    📥
-                </span>
-
-                Import Excel
-            </a>
-
             <div
                 class="nav-section-label"
                 style="margin-top: .75rem;"
@@ -175,107 +164,49 @@
         {{-- CONTENT --}}
         <main class="content">
 
-            {{-- KPI --}}
+            {{-- KPI BERDASARKAN KLASIFIKASI WHO --}}
             <div class="kpi-grid">
 
-                {{-- ZONA MERAH --}}
                 <div class="kpi red">
-                    <div class="kpi-icon">
-                        🔴
-                    </div>
-
-                    <div
-                        class="kpi-val"
-                        id="kpiZonaMerah"
-                    >
-                        —
-                    </div>
-
-                    <div class="kpi-label">
-                        Zona Merah (&gt;10%)
-                    </div>
-
-                    <div
-                        class="kpi-sub up"
-                        id="kpiZonaMerahSub"
-                    >
-                        —
-                    </div>
+                    <div class="kpi-icon">🔴</div>
+                    <div class="kpi-val" id="kpiSangatTinggi">—</div>
+                    <div class="kpi-label">Sangat Tinggi (≥30%)</div>
+                    <div class="kpi-sub up" id="kpiSangatTinggiSub">—</div>
                 </div>
 
-                {{-- ZONA KUNING --}}
+                <div class="kpi orange">
+                    <div class="kpi-icon">🟠</div>
+                    <div class="kpi-val" id="kpiTinggi">—</div>
+                    <div class="kpi-label">Tinggi (20–&lt;30%)</div>
+                    <div class="kpi-sub up" id="kpiTinggiSub">—</div>
+                </div>
+
                 <div class="kpi yellow">
-                    <div class="kpi-icon">
-                        🟡
-                    </div>
-
-                    <div
-                        class="kpi-val"
-                        id="kpiZonaKuning"
-                    >
-                        —
-                    </div>
-
-                    <div class="kpi-label">
-                        Zona Kuning (5–10%)
-                    </div>
-
-                    <div
-                        class="kpi-sub neutral"
-                        id="kpiZonaKuningSub"
-                    >
-                        —
-                    </div>
+                    <div class="kpi-icon">🟡</div>
+                    <div class="kpi-val" id="kpiSedang">—</div>
+                    <div class="kpi-label">Sedang (10–&lt;20%)</div>
+                    <div class="kpi-sub neutral" id="kpiSedangSub">—</div>
                 </div>
 
-                {{-- ZONA HIJAU --}}
                 <div class="kpi green">
-                    <div class="kpi-icon">
-                        🟢
-                    </div>
-
-                    <div
-                        class="kpi-val"
-                        id="kpiZonaHijau"
-                    >
-                        —
-                    </div>
-
-                    <div class="kpi-label">
-                        Zona Hijau (&lt;5%)
-                    </div>
-
-                    <div
-                        class="kpi-sub down"
-                        id="kpiZonaHijauSub"
-                    >
-                        —
-                    </div>
+                    <div class="kpi-icon">🟢</div>
+                    <div class="kpi-val" id="kpiRendah">—</div>
+                    <div class="kpi-label">Rendah (2,5–&lt;10%)</div>
+                    <div class="kpi-sub down" id="kpiRendahSub">—</div>
                 </div>
 
-                {{-- PREVALENSI KABUPATEN --}}
                 <div class="kpi blue">
-                    <div class="kpi-icon">
-                        📍
-                    </div>
+                    <div class="kpi-icon">🔵</div>
+                    <div class="kpi-val" id="kpiSangatRendah">—</div>
+                    <div class="kpi-label">Sangat Rendah (&lt;2,5%)</div>
+                    <div class="kpi-sub down" id="kpiSangatRendahSub">—</div>
+                </div>
 
-                    <div
-                        class="kpi-val"
-                        id="kpiPrev"
-                    >
-                        —
-                    </div>
-
-                    <div class="kpi-label">
-                        Prevalensi Kabupaten
-                    </div>
-
-                    <div
-                        class="kpi-sub neutral"
-                        id="kpiPrevSub"
-                    >
-                        —
-                    </div>
+                <div class="kpi purple">
+                    <div class="kpi-icon">📍</div>
+                    <div class="kpi-val" id="kpiPrev">—</div>
+                    <div class="kpi-label">Prevalensi Kabupaten</div>
+                    <div class="kpi-sub neutral" id="kpiPrevSub">—</div>
                 </div>
             </div>
 {{-- TREN PREVALENSI TAHUNAN --}}

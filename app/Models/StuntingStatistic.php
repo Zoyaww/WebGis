@@ -130,17 +130,34 @@ class StuntingStatistic extends Model
         );
     }
 
+    /**
+     * Klasifikasi tingkat kepentingan kesehatan masyarakat WHO.
+     *
+     * < 2,5%       : Sangat Rendah
+     * 2,5% - <10%  : Rendah
+     * 10% - <20%   : Sedang
+     * 20% - <30%   : Tinggi
+     * >= 30%       : Sangat Tinggi
+     */
     public static function statusFromPrevalence(
         float $prevalence
     ): string {
-        if ($prevalence > 10) {
-            return 'Stunting';
+        if ($prevalence >= 30) {
+            return 'Sangat Tinggi';
         }
 
-        if ($prevalence >= 5) {
-            return 'Stunting Sedang';
+        if ($prevalence >= 20) {
+            return 'Tinggi';
         }
 
-        return 'Normal';
+        if ($prevalence >= 10) {
+            return 'Sedang';
+        }
+
+        if ($prevalence >= 2.5) {
+            return 'Rendah';
+        }
+
+        return 'Sangat Rendah';
     }
 }

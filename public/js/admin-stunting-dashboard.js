@@ -244,29 +244,42 @@
         const value =
             Number(prevalence) || 0;
 
-        if (value > 10) {
+        if (value >= 30) {
             return {
                 className: 'red',
-                text: '🔴 Tinggi',
-                color:
-                    'rgba(239, 68, 68, 0.82)',
+                text: '🔴 Sangat Tinggi',
+                color: 'rgba(239, 68, 68, 0.82)',
             };
         }
 
-        if (value >= 5) {
+        if (value >= 20) {
+            return {
+                className: 'orange',
+                text: '🟠 Tinggi',
+                color: 'rgba(234, 88, 12, 0.82)',
+            };
+        }
+
+        if (value >= 10) {
             return {
                 className: 'yellow',
                 text: '🟡 Sedang',
-                color:
-                    'rgba(245, 158, 11, 0.82)',
+                color: 'rgba(245, 158, 11, 0.82)',
+            };
+        }
+
+        if (value >= 2.5) {
+            return {
+                className: 'green',
+                text: '🟢 Rendah',
+                color: 'rgba(34, 197, 94, 0.82)',
             };
         }
 
         return {
-            className: 'green',
-            text: '🟢 Rendah',
-            color:
-                'rgba(34, 197, 94, 0.82)',
+            className: 'blue',
+            text: '🔵 Sangat Rendah',
+            color: 'rgba(37, 99, 235, 0.82)',
         };
     }
 
@@ -982,40 +995,25 @@ function buildAnnualTrendChart() {
     */
 
     function resetKpi(year) {
-        getElement(
-            'kpiZonaMerah'
-        ).textContent = '0';
+        [
+            'kpiSangatTinggi',
+            'kpiTinggi',
+            'kpiSedang',
+            'kpiRendah',
+            'kpiSangatRendah',
+        ].forEach((id) => {
+            getElement(id).textContent = '0';
+        });
 
-        getElement(
-            'kpiZonaKuning'
-        ).textContent = '0';
+        getElement('kpiPrev').textContent = '0.00%';
 
-        getElement(
-            'kpiZonaHijau'
-        ).textContent = '0';
-
-        getElement(
-            'kpiPrev'
-        ).textContent = '0.00%';
-
-        getElement(
-            'kpiZonaMerahSub'
-        ).textContent =
+        getElement('kpiSangatTinggiSub').textContent =
             `Tidak ada data tahun ${year}`;
-
-        getElement(
-            'kpiZonaKuningSub'
-        ).textContent =
-            '0 Puskesmas';
-
-        getElement(
-            'kpiZonaHijauSub'
-        ).textContent =
-            '0 Puskesmas';
-
-        getElement(
-            'kpiPrevSub'
-        ).textContent =
+        getElement('kpiTinggiSub').textContent = '0 Puskesmas';
+        getElement('kpiSedangSub').textContent = '0 Puskesmas';
+        getElement('kpiRendahSub').textContent = '0 Puskesmas';
+        getElement('kpiSangatRendahSub').textContent = '0 Puskesmas';
+        getElement('kpiPrevSub').textContent =
             '0 kasus dari 0 balita';
     }
 
@@ -1034,28 +1032,33 @@ function buildAnnualTrendChart() {
             return;
         }
 
-        const red = rows.filter(
+        const sangatTinggi = rows.filter(
+            (row) => Number(row.prev) >= 30
+        ).length;
+
+        const tinggi = rows.filter(
             (row) => {
-                return Number(row.prev)
-                    > 10;
+                const value = Number(row.prev);
+                return value >= 20 && value < 30;
             }
         ).length;
 
-        const yellow = rows.filter(
+        const sedang = rows.filter(
             (row) => {
-                const value =
-                    Number(row.prev);
-
-                return value >= 5
-                    && value <= 10;
+                const value = Number(row.prev);
+                return value >= 10 && value < 20;
             }
         ).length;
 
-        const green = rows.filter(
+        const rendah = rows.filter(
             (row) => {
-                return Number(row.prev)
-                    < 5;
+                const value = Number(row.prev);
+                return value >= 2.5 && value < 10;
             }
+        ).length;
+
+        const sangatRendah = rows.filter(
+            (row) => Number(row.prev) < 2.5
         ).length;
 
         const totalBalita =
@@ -1067,41 +1070,27 @@ function buildAnnualTrendChart() {
         const prevalence =
             districtPrevalence(rows);
 
-        getElement(
-            'kpiZonaMerah'
-        ).textContent = red;
+        getElement('kpiSangatTinggi').textContent = sangatTinggi;
+        getElement('kpiTinggi').textContent = tinggi;
+        getElement('kpiSedang').textContent = sedang;
+        getElement('kpiRendah').textContent = rendah;
+        getElement('kpiSangatRendah').textContent = sangatRendah;
 
-        getElement(
-            'kpiZonaKuning'
-        ).textContent = yellow;
-
-        getElement(
-            'kpiZonaHijau'
-        ).textContent = green;
-
-        getElement(
-            'kpiPrev'
-        ).textContent =
+        getElement('kpiPrev').textContent =
             `${prevalence.toFixed(2)}%`;
 
-        getElement(
-            'kpiZonaMerahSub'
-        ).textContent =
-            `${red} dari ${rows.length} Puskesmas`;
+        getElement('kpiSangatTinggiSub').textContent =
+            `${sangatTinggi} dari ${rows.length} Puskesmas`;
+        getElement('kpiTinggiSub').textContent =
+            `${tinggi} dari ${rows.length} Puskesmas`;
+        getElement('kpiSedangSub').textContent =
+            `${sedang} dari ${rows.length} Puskesmas`;
+        getElement('kpiRendahSub').textContent =
+            `${rendah} dari ${rows.length} Puskesmas`;
+        getElement('kpiSangatRendahSub').textContent =
+            `${sangatRendah} dari ${rows.length} Puskesmas`;
 
-        getElement(
-            'kpiZonaKuningSub'
-        ).textContent =
-            `${yellow} dari ${rows.length} Puskesmas`;
-
-        getElement(
-            'kpiZonaHijauSub'
-        ).textContent =
-            `${green} dari ${rows.length} Puskesmas`;
-
-        getElement(
-            'kpiPrevSub'
-        ).textContent =
+        getElement('kpiPrevSub').textContent =
             `${formatNumber.format(totalStunting)} kasus dari ${formatNumber.format(totalBalita)} balita`;
     }
 

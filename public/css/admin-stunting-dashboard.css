@@ -14,12 +14,16 @@
             --muted: #64748b;
             --red: #e53e3e;
             --red-s: #fff0f0;
+            --orange: #ea580c;
+            --orange-s: #fff7ed;
             --yellow: #d69e2e;
             --yellow-s: #fffbeb;
             --green: #276749;
             --green-s: #f0fff4;
             --blue: #2563eb;
             --blue-s: #eff6ff;
+            --purple: #7c3aed;
+            --purple-s: #f5f3ff;
             --nav: #18202e;
             --sidebar: #1e2a3b;
         }
@@ -31,9 +35,11 @@
             --text: #e2e8f0;
             --muted: #94a3b8;
             --red-s: #2d1515;
+            --orange-s: #321b0e;
             --yellow-s: #2a1f00;
             --green-s: #0f2318;
             --blue-s: #0f1e3d;
+            --purple-s: #25133f;
             --nav: #0d1117;
             --sidebar: #111827;
         }
@@ -216,7 +222,7 @@
         /* ── STAT CARDS ── */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(3, 1fr);
             gap: 1rem;
             margin-bottom: 1.5rem;
         }
@@ -244,6 +250,10 @@
             background: var(--red);
         }
 
+        .kpi.orange::before {
+            background: var(--orange);
+        }
+
         .kpi.yellow::before {
             background: var(--yellow);
         }
@@ -254,6 +264,10 @@
 
         .kpi.blue::before {
             background: var(--blue);
+        }
+
+        .kpi.purple::before {
+            background: var(--purple);
         }
 
         .kpi-icon {
@@ -485,6 +499,11 @@
             color: #b91c1c;
         }
 
+        .badge.orange {
+            background: var(--orange-s);
+            color: var(--orange);
+        }
+
         .badge.yellow {
             background: var(--yellow-s);
             color: #92400e;
@@ -493,6 +512,11 @@
         .badge.green {
             background: var(--green-s);
             color: #15803d;
+        }
+
+        .badge.blue {
+            background: var(--blue-s);
+            color: var(--blue);
         }
 
         /* ── TREND INDICATOR ── */

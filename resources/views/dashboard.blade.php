@@ -234,7 +234,7 @@
 
                 <div>
                     <span class="summary-label">
-                        Zona Prioritas
+                        Prioritas Tinggi
                     </span>
 
                     <strong
@@ -245,7 +245,7 @@
                     </strong>
 
                     <small class="summary-caption">
-                        Prevalensi di atas 10%
+                        Kategori tinggi/sangat tinggi (≥20%)
                     </small>
                 </div>
             </article>
@@ -324,17 +324,27 @@
             <div class="map-legend">
                 <span>
                     <i class="legend-dot legend-red"></i>
-                    Tinggi (&gt;10%)
+                    Sangat Tinggi (≥30%)
+                </span>
+
+                <span>
+                    <i class="legend-dot legend-orange"></i>
+                    Tinggi (20–&lt;30%)
                 </span>
 
                 <span>
                     <i class="legend-dot legend-yellow"></i>
-                    Sedang (5–10%)
+                    Sedang (10–&lt;20%)
                 </span>
 
                 <span>
                     <i class="legend-dot legend-green"></i>
-                    Rendah (&lt;5%)
+                    Rendah (2,5–&lt;10%)
+                </span>
+
+                <span>
+                    <i class="legend-dot legend-blue"></i>
+                    Sangat Rendah (&lt;2,5%)
                 </span>
             </div>
 
@@ -426,16 +436,24 @@
                                 Semua Status
                             </option>
 
-                            <option value="red">
+                            <option value="very-high">
+                                Sangat Tinggi
+                            </option>
+
+                            <option value="high">
                                 Tinggi
                             </option>
 
-                            <option value="yellow">
+                            <option value="medium">
                                 Sedang
                             </option>
 
-                            <option value="green">
+                            <option value="low">
                                 Rendah
+                            </option>
+
+                            <option value="very-low">
+                                Sangat Rendah
                             </option>
                         </select>
                     </label>

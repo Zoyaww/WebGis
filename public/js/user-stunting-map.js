@@ -254,32 +254,52 @@
         const value =
             Number(prevalence ?? 0);
 
-        if (value > 10) {
+        if (value >= 30) {
             return {
-                key: 'red',
-                label: 'Tinggi',
+                key: 'very-high',
+                label: 'Sangat Tinggi',
                 icon: '🔴',
-                className: 'status-red',
+                className: 'status-very-high',
                 color: '#ef4444',
             };
         }
 
-        if (value >= 5) {
+        if (value >= 20) {
             return {
-                key: 'yellow',
+                key: 'high',
+                label: 'Tinggi',
+                icon: '🟠',
+                className: 'status-high',
+                color: '#ea580c',
+            };
+        }
+
+        if (value >= 10) {
+            return {
+                key: 'medium',
                 label: 'Sedang',
                 icon: '🟡',
-                className: 'status-yellow',
+                className: 'status-medium',
                 color: '#f59e0b',
             };
         }
 
+        if (value >= 2.5) {
+            return {
+                key: 'low',
+                label: 'Rendah',
+                icon: '🟢',
+                className: 'status-low',
+                color: '#22c55e',
+            };
+        }
+
         return {
-            key: 'green',
-            label: 'Rendah',
-            icon: '🟢',
-            className: 'status-green',
-            color: '#22c55e',
+            key: 'very-low',
+            label: 'Sangat Rendah',
+            icon: '🔵',
+            className: 'status-very-low',
+            color: '#2563eb',
         };
     }
 
@@ -288,9 +308,11 @@
             statusInfo(prevalence);
 
         const fileName = {
-            red: 'marker-icon-red.png',
-            yellow: 'marker-icon-gold.png',
-            green: 'marker-icon-green.png',
+            'very-high': 'marker-icon-red.png',
+            high: 'marker-icon-orange.png',
+            medium: 'marker-icon-gold.png',
+            low: 'marker-icon-green.png',
+            'very-low': 'marker-icon-blue.png',
         }[status.key];
 
         return (
@@ -379,7 +401,7 @@
             rows.filter((row) => {
                 return Number(
                     row.prevalence
-                ) > 10;
+                ) >= 20;
             }).length;
 
         elements.summaryPuskesmas

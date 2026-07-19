@@ -21,6 +21,9 @@
     --danger: #ef4444;
     --danger-soft: #fef2f2;
 
+    --orange: #ea580c;
+    --orange-soft: #fff7ed;
+
     --warning: #f59e0b;
     --warning-soft: #fffbeb;
 
@@ -44,6 +47,7 @@ html.dark {
 
     --primary-soft: #10254b;
     --danger-soft: #351719;
+    --orange-soft: #321b0e;
     --warning-soft: #35280e;
     --success-soft: #102a1c;
 
@@ -674,12 +678,20 @@ html.dark .summary-icon-purple {
     background: var(--danger);
 }
 
+.legend-orange {
+    background: var(--orange);
+}
+
 .legend-yellow {
     background: var(--warning);
 }
 
 .legend-green {
     background: var(--success);
+}
+
+.legend-blue {
+    background: var(--primary);
 }
 
 #map {
@@ -840,31 +852,49 @@ html.dark .summary-icon-purple {
     font-weight: 800;
 }
 
-.status-red {
+.status-very-high {
     color: #b91c1c;
     background: var(--danger-soft);
 }
 
-.status-yellow {
+.status-high {
+    color: var(--orange);
+    background: var(--orange-soft);
+}
+
+.status-medium {
     color: #92400e;
     background: var(--warning-soft);
 }
 
-.status-green {
+.status-low {
     color: #15803d;
     background: var(--success-soft);
 }
 
-html.dark .status-red {
+.status-very-low {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+html.dark .status-very-high {
     color: #fca5a5;
 }
 
-html.dark .status-yellow {
+html.dark .status-high {
+    color: #fdba74;
+}
+
+html.dark .status-medium {
     color: #fcd34d;
 }
 
-html.dark .status-green {
+html.dark .status-low {
     color: #86efac;
+}
+
+html.dark .status-very-low {
+    color: #93c5fd;
 }
 
 /* NUTRITION */

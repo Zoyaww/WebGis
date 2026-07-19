@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -129,43 +130,126 @@ class AdminController extends Controller
     }
 
     /**
-     * Form tambah manual dinonaktifkan.
-     * Admin diarahkan menggunakan fitur Import Excel.
+     * Menampilkan form CRUD untuk tahun 2026 dan setelahnya.
      */
-    public function create(): RedirectResponse
-    {
+    public function create(
+        Request $request
+    ): View|RedirectResponse {
+        $tahunOptions = $this->getTahunOptions();
+
+        $defaultYear = $request->integer(
+            'tahun',
+            (int) ($tahunOptions[0] ?? now()->year)
+        );
+
+        if (
+            StuntingStatistic::isLockedYear($defaultYear)
+        ) {
+            return redirect()
+                ->route('admin.stuntings.index', [
+                    'tahun' => $defaultYear,
+                ])
+                ->with(
+                    'warning',
+                    "Data tahun {$defaultYear} dikunci dan tidak dapat ditambah atau diubah."
+                );
+        }
+
+        if (! in_array($defaultYear, $tahunOptions, true)) {
+            $defaultYear = (int) (
+                $tahunOptions[0] ?? now()->year
+            );
+        }
+
+        return view('admin.stunting.create', [
+            'stunting' => null,
+            'statistik' => null,
+            'statisticsByYear' => collect(),
+            'puskesmasOptions' =>
+                $this->getPuskesmasOptions(),
+            'tahunOptions' => $tahunOptions,
+            'defaultYear' => $defaultYear,
+            'identityLocked' => false,
+        ]);
+    }
+
+    public function store(
+        Request $request
+    ): RedirectResponse {
+        $tahun = $request->integer('tahun');
+
+        if (StuntingStatistic::isLockedYear($tahun)) {
+            return redirect()
+                ->route('admin.stuntings.index', [
+                    'tahun' => $tahun,
+                ])
+                ->with(
+                    'warning',
+                    "Data tahun {$tahun} dikunci dan tidak dapat ditambah atau diubah."
+                );
+        }
+
+        $validated =
+            $this->validateCreateRequest($request);
+
+        DB::transaction(function () use ($validated) {
+            if (
+                $validated['mode_puskesmas']
+                === 'existing'
+            ) {
+                $puskesmas = Stunting::query()
+                    ->findOrFail(
+                        $validated['puskesmas_id']
+                    );
+            } else {
+                $puskesmas = Stunting::create([
+                    'nama' => $validated['nama'],
+                    'desa' => $validated['desa'],
+                    'kecamatan' =>
+                        $validated['kecamatan'],
+                    'latitude' =>
+                        $validated['latitude'],
+                    'longitude' =>
+                        $validated['longitude'],
+                    'status' => 'Normal',
+                ]);
+            }
+
+            StuntingStatistic::updateOrCreate(
+                [
+                    'nama_puskesmas' =>
+                        $puskesmas->nama,
+                    'tahun' => $validated['tahun'],
+                ],
+                array_merge(
+                    [
+                        'kecamatan' =>
+                            $puskesmas->kecamatan,
+                    ],
+                    $this->statisticPayload($validated)
+                )
+            );
+
+            $this->syncLatestStatus(
+                $puskesmas->fresh()
+            );
+        });
+
         return redirect()
-            ->route('admin.stuntings.import')
+            ->route('admin.stuntings.index', [
+                'tahun' => $validated['tahun'],
+            ])
             ->with(
-                'warning',
-                'Input manual telah dinonaktifkan. Silakan tambahkan data melalui Import Excel.'
+                'success',
+                'Data Puskesmas dan statistik berhasil disimpan.'
             );
     }
 
-    /**
-     * Penyimpanan manual dinonaktifkan agar seluruh data baru
-     * masuk melalui proses validasi Import Excel.
-     */
-    public function store(Request $request): RedirectResponse
-    {
-        return redirect()
-            ->route('admin.stuntings.import')
-            ->with(
-                'warning',
-                'Penyimpanan manual tidak tersedia. Silakan gunakan Import Excel.'
-            );
-    }
-
-    /**
-     * Edit hanya diperbolehkan untuk tahun selain 2023–2025.
-     * Walaupun tombol edit di tampilan dapat disembunyikan,
-     * pemeriksaan tetap dilakukan di controller agar URL langsung aman.
-     */
     public function edit(
         Request $request,
         Stunting $stunting
     ): View|RedirectResponse {
-        $statisticsByYear =
+        $semuaStatistik =
             StuntingStatistic::query()
                 ->whereRaw(
                     'UPPER(TRIM(nama_puskesmas)) = ?',
@@ -176,17 +260,28 @@ class AdminController extends Controller
                     ]
                 )
                 ->orderBy('tahun')
-                ->get()
-                ->keyBy(
-                    fn (StuntingStatistic $item) =>
-                        (string) $item->tahun
-                );
+                ->get();
+
+        $statisticsByYear = $semuaStatistik
+            ->reject(
+                fn (StuntingStatistic $item) =>
+                    StuntingStatistic::isLockedYear(
+                        (int) $item->tahun
+                    )
+            )
+            ->keyBy(
+                fn (StuntingStatistic $item) =>
+                    (string) $item->tahun
+            );
+
+        $tahunOptions = $this->getTahunOptions();
 
         $tahunTerbaru = (int) (
             $statisticsByYear
                 ->sortKeysDesc()
                 ->first()?->tahun
-            ?? $this->getDefaultYear()
+            ?? $tahunOptions[0]
+            ?? now()->year
         );
 
         $tahunAktif = $request->integer(
@@ -209,6 +304,15 @@ class AdminController extends Controller
                 );
         }
 
+        if (! in_array($tahunAktif, $tahunOptions, true)) {
+            return redirect()
+                ->route('admin.stuntings.index')
+                ->with(
+                    'warning',
+                    'Tahun yang dipilih belum tersedia.'
+                );
+        }
+
         $statistik = $statisticsByYear->get(
             (string) $tahunAktif
         );
@@ -219,9 +323,10 @@ class AdminController extends Controller
             'statisticsByYear' => $statisticsByYear,
             'puskesmasOptions' =>
                 $this->getPuskesmasOptions(),
-            'tahunOptions' =>
-                $this->getTahunOptions(),
+            'tahunOptions' => $tahunOptions,
             'defaultYear' => $tahunAktif,
+            'identityLocked' =>
+                $this->hasLockedHistory($stunting),
         ]);
     }
 
@@ -252,6 +357,25 @@ class AdminController extends Controller
                 $stunting
             );
 
+        $identityLocked =
+            $this->hasLockedHistory($stunting);
+
+        if ($identityLocked) {
+            /*
+             * Identitas Puskesmas dipakai bersama oleh semua tahun.
+             * Jika mempunyai riwayat 2023–2025, identitasnya tidak
+             * boleh berubah agar tampilan data historis tetap utuh.
+             */
+            $validated['nama'] = $stunting->nama;
+            $validated['desa'] = $stunting->desa;
+            $validated['kecamatan'] =
+                $stunting->kecamatan;
+            $validated['latitude'] =
+                $stunting->latitude;
+            $validated['longitude'] =
+                $stunting->longitude;
+        }
+
         DB::transaction(function () use (
             $validated,
             $stunting
@@ -267,9 +391,8 @@ class AdminController extends Controller
             ]);
 
             /*
-             * Jika nama Puskesmas berubah, nama pada tabel statistik
-             * ikut diselaraskan. Data jumlah pada tahun terkunci
-             * tidak diubah oleh proses ini.
+             * Hanya statistik tahun 2026 dan setelahnya yang boleh
+             * mengikuti perubahan identitas Puskesmas.
              */
             StuntingStatistic::query()
                 ->whereRaw(
@@ -279,6 +402,10 @@ class AdminController extends Controller
                             $namaLama
                         ),
                     ]
+                )
+                ->whereNotIn(
+                    'tahun',
+                    StuntingStatistic::LOCKED_YEARS
                 )
                 ->update([
                     'nama_puskesmas' =>
@@ -291,21 +418,15 @@ class AdminController extends Controller
                 [
                     'nama_puskesmas' =>
                         $stunting->nama,
-                    'tahun' =>
-                        $validated['tahun'],
+                    'tahun' => $validated['tahun'],
                 ],
-                [
-                    'kecamatan' =>
-                        $stunting->kecamatan,
-                    'balita' =>
-                        $validated['balita'],
-                    'stunting' =>
-                        $validated['jumlah_stunting'],
-                    'wasting' =>
-                        $validated['wasting'] ?? 0,
-                    'underweight' =>
-                        $validated['underweight'] ?? 0,
-                ]
+                array_merge(
+                    [
+                        'kecamatan' =>
+                            $stunting->kecamatan,
+                    ],
+                    $this->statisticPayload($validated)
+                )
             );
 
             $this->syncLatestStatus(
@@ -313,30 +434,107 @@ class AdminController extends Controller
             );
         });
 
+        $message = $identityLocked
+            ? 'Statistik berhasil diperbarui. Identitas Puskesmas tetap dikunci karena mempunyai data historis 2023–2025.'
+            : 'Data Puskesmas dan statistik berhasil diperbarui.';
+
         return redirect()
             ->route('admin.stuntings.index', [
                 'tahun' => $validated['tahun'],
             ])
-            ->with(
-                'success',
-                'Data Puskesmas dan statistik berhasil diperbarui.'
-            );
+            ->with('success', $message);
     }
 
     /**
-     * Penghapusan manual dinonaktifkan karena satu Puskesmas dapat
-     * mempunyai data historis tahun 2023–2025 yang harus dipertahankan.
+     * Menghapus statistik untuk satu tahun saja.
+     * Data tahun 2023–2025 tidak pernah ikut terhapus.
      */
     public function destroy(
+        Request $request,
         Stunting $stunting
     ): RedirectResponse {
+        $validated = $request->validate([
+            'tahun' => [
+                'required',
+                'integer',
+                'min:2026',
+                'max:2100',
+            ],
+        ]);
+
+        $tahun = (int) $validated['tahun'];
+
+        if (StuntingStatistic::isLockedYear($tahun)) {
+            return redirect()
+                ->route('admin.stuntings.index', [
+                    'tahun' => $tahun,
+                ])
+                ->with(
+                    'warning',
+                    "Data tahun {$tahun} dikunci dan tidak dapat dihapus."
+                );
+        }
+
+        $statistik = StuntingStatistic::query()
+            ->whereRaw(
+                'UPPER(TRIM(nama_puskesmas)) = ?',
+                [
+                    $this->puskesmasKey(
+                        $stunting->nama
+                    ),
+                ]
+            )
+            ->where('tahun', $tahun)
+            ->first();
+
+        if (! $statistik) {
+            return redirect()
+                ->route('admin.stuntings.index', [
+                    'tahun' => $tahun,
+                ])
+                ->with(
+                    'warning',
+                    "Data {$stunting->nama} tahun {$tahun} tidak ditemukan."
+                );
+        }
+
+        DB::transaction(function () use (
+            $stunting,
+            $statistik
+        ) {
+            $statistik->delete();
+
+            $masihMemilikiStatistik =
+                StuntingStatistic::query()
+                    ->whereRaw(
+                        'UPPER(TRIM(nama_puskesmas)) = ?',
+                        [
+                            $this->puskesmasKey(
+                                $stunting->nama
+                            ),
+                        ]
+                    )
+                    ->exists();
+
+            if ($masihMemilikiStatistik) {
+                $this->syncLatestStatus(
+                    $stunting->fresh()
+                );
+            } else {
+                $stunting->delete();
+            }
+        });
+
         return redirect()
-            ->route('admin.stuntings.index')
+            ->route('admin.stuntings.index', [
+                'tahun' => $tahun,
+            ])
             ->with(
-                'warning',
-                'Penghapusan manual dinonaktifkan untuk menjaga data historis.'
+                'success',
+                "Data {$stunting->nama} tahun {$tahun} berhasil dihapus. Data tahun lainnya tetap aman."
             );
     }
+
 
     private function validateCreateRequest(
         Request $request
@@ -376,10 +574,14 @@ class AdminController extends Controller
             );
         }
 
-        return $request->validate(
+        $validated = $request->validate(
             $rules,
             $this->validationMessages()
         );
+
+        $this->validateIndicatorTotals($validated);
+
+        return $validated;
     }
 
     private function validateUpdateRequest(
@@ -388,13 +590,17 @@ class AdminController extends Controller
     ): array {
         $this->normalizeIdentityInput($request);
 
-        return $request->validate(
+        $validated = $request->validate(
             array_merge(
                 $this->identityRules($stunting),
                 $this->statisticRules()
             ),
             $this->validationMessages()
         );
+
+        $this->validateIndicatorTotals($validated);
+
+        return $validated;
     }
 
     private function identityRules(
@@ -442,12 +648,26 @@ class AdminController extends Controller
 
     private function statisticRules(): array
     {
+        $indicatorRule = [
+            'required',
+            'integer',
+            'min:0',
+            'lte:balita',
+        ];
+
         return [
             'tahun' => [
                 'required',
                 'integer',
-                'min:2000',
+                'min:2026',
                 'max:2100',
+                Rule::notIn(
+                    StuntingStatistic::LOCKED_YEARS
+                ),
+                Rule::exists(
+                    'stunting_years',
+                    'tahun'
+                ),
             ],
 
             'balita' => [
@@ -456,26 +676,21 @@ class AdminController extends Controller
                 'min:0',
             ],
 
-            'jumlah_stunting' => [
-                'required',
-                'integer',
-                'min:0',
-                'lte:balita',
-            ],
+            'bbu_sk' => $indicatorRule,
+            'bbu_k' => $indicatorRule,
+            'bbu_n' => $indicatorRule,
+            'bbu_rl' => $indicatorRule,
 
-            'wasting' => [
-                'nullable',
-                'integer',
-                'min:0',
-                'lte:balita',
-            ],
+            'tbu_sp' => $indicatorRule,
+            'tbu_p' => $indicatorRule,
+            'tbu_n' => $indicatorRule,
+            'tbu_t' => $indicatorRule,
 
-            'underweight' => [
-                'nullable',
-                'integer',
-                'min:0',
-                'lte:balita',
-            ],
+            'bbtb_gb' => $indicatorRule,
+            'bbtb_gk' => $indicatorRule,
+            'bbtb_n' => $indicatorRule,
+            'bbtb_gl' => $indicatorRule,
+            'bbtb_ob' => $indicatorRule,
         ];
     }
 
@@ -506,14 +721,121 @@ class AdminController extends Controller
             'kecamatan.required' =>
                 'Kecamatan wajib diisi.',
 
-            'jumlah_stunting.lte' =>
-                'Jumlah stunting tidak boleh melebihi jumlah balita.',
+            'tahun.min' =>
+                'CRUD manual hanya tersedia mulai tahun 2026.',
 
-            'wasting.lte' =>
-                'Jumlah wasting tidak boleh melebihi jumlah balita.',
+            'tahun.not_in' =>
+                'Data tahun 2023–2025 dikunci dan tidak dapat diubah.',
 
-            'underweight.lte' =>
-                'Jumlah underweight tidak boleh melebihi jumlah balita.',
+            'tahun.exists' =>
+                'Tahun belum tersedia. Tambahkan tahun terlebih dahulu.',
+
+            '*.lte' =>
+                'Nilai indikator tidak boleh melebihi jumlah balita.',
+        ];
+    }
+
+    /**
+     * Memastikan total setiap kelompok indikator tidak melebihi
+     * jumlah balita. Total boleh lebih kecil apabila pengukuran
+     * antropometri belum lengkap untuk seluruh balita.
+     */
+    private function validateIndicatorTotals(
+        array $validated
+    ): void {
+        $balita = (int) $validated['balita'];
+
+        $groups = [
+            'bbu_rl' => [
+                'label' => 'BB/U',
+                'fields' => [
+                    'bbu_sk',
+                    'bbu_k',
+                    'bbu_n',
+                    'bbu_rl',
+                ],
+            ],
+            'tbu_t' => [
+                'label' => 'TB/U',
+                'fields' => [
+                    'tbu_sp',
+                    'tbu_p',
+                    'tbu_n',
+                    'tbu_t',
+                ],
+            ],
+            'bbtb_ob' => [
+                'label' => 'BB/TB',
+                'fields' => [
+                    'bbtb_gb',
+                    'bbtb_gk',
+                    'bbtb_n',
+                    'bbtb_gl',
+                    'bbtb_ob',
+                ],
+            ],
+        ];
+
+        $errors = [];
+
+        foreach ($groups as $errorField => $group) {
+            $total = collect($group['fields'])
+                ->sum(
+                    fn (string $field) =>
+                        (int) ($validated[$field] ?? 0)
+                );
+
+            if ($total > $balita) {
+                $errors[$errorField] =
+                    "Total indikator {$group['label']} ({$total}) tidak boleh melebihi jumlah balita ({$balita}).";
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages(
+                $errors
+            );
+        }
+    }
+
+    /**
+     * Nilai stunting, wasting, dan underweight selalu dihitung
+     * oleh server dari kategori antropometri, bukan dipercaya
+     * langsung dari input browser.
+     */
+    private function statisticPayload(
+        array $validated
+    ): array {
+        return [
+            'balita' => (int) $validated['balita'],
+
+            'bbu_sk' => (int) $validated['bbu_sk'],
+            'bbu_k' => (int) $validated['bbu_k'],
+            'bbu_n' => (int) $validated['bbu_n'],
+            'bbu_rl' => (int) $validated['bbu_rl'],
+
+            'tbu_sp' => (int) $validated['tbu_sp'],
+            'tbu_p' => (int) $validated['tbu_p'],
+            'tbu_n' => (int) $validated['tbu_n'],
+            'tbu_t' => (int) $validated['tbu_t'],
+
+            'bbtb_gb' => (int) $validated['bbtb_gb'],
+            'bbtb_gk' => (int) $validated['bbtb_gk'],
+            'bbtb_n' => (int) $validated['bbtb_n'],
+            'bbtb_gl' => (int) $validated['bbtb_gl'],
+            'bbtb_ob' => (int) $validated['bbtb_ob'],
+
+            'stunting' =>
+                (int) $validated['tbu_sp']
+                + (int) $validated['tbu_p'],
+
+            'wasting' =>
+                (int) $validated['bbtb_gb']
+                + (int) $validated['bbtb_gk'],
+
+            'underweight' =>
+                (int) $validated['bbu_sk']
+                + (int) $validated['bbu_k'],
         ];
     }
 
@@ -585,8 +907,7 @@ class AdminController extends Controller
     private function getDefaultYear(): int
     {
         return (int) (
-            StuntingStatistic::query()
-                ->max('tahun')
+            $this->getTahunOptions()[0]
             ?? now()->year
         );
     }
@@ -603,11 +924,18 @@ class AdminController extends Controller
             ->merge($tahunStatistik)
             ->push((int) now()->year)
             ->map(fn ($tahun) => (int) $tahun)
+            ->reject(
+                fn (int $tahun) =>
+                    StuntingStatistic::isLockedYear(
+                        $tahun
+                    )
+            )
             ->unique()
             ->sortDesc()
             ->values()
             ->all();
     }
+
 
     private function getPuskesmasOptions(): array
     {
@@ -684,6 +1012,35 @@ class AdminController extends Controller
                                     'balita' =>
                                         (int) $item->balita,
 
+                                    'bbu_sk' =>
+                                        (int) $item->bbu_sk,
+                                    'bbu_k' =>
+                                        (int) $item->bbu_k,
+                                    'bbu_n' =>
+                                        (int) $item->bbu_n,
+                                    'bbu_rl' =>
+                                        (int) $item->bbu_rl,
+
+                                    'tbu_sp' =>
+                                        (int) $item->tbu_sp,
+                                    'tbu_p' =>
+                                        (int) $item->tbu_p,
+                                    'tbu_n' =>
+                                        (int) $item->tbu_n,
+                                    'tbu_t' =>
+                                        (int) $item->tbu_t,
+
+                                    'bbtb_gb' =>
+                                        (int) $item->bbtb_gb,
+                                    'bbtb_gk' =>
+                                        (int) $item->bbtb_gk,
+                                    'bbtb_n' =>
+                                        (int) $item->bbtb_n,
+                                    'bbtb_gl' =>
+                                        (int) $item->bbtb_gl,
+                                    'bbtb_ob' =>
+                                        (int) $item->bbtb_ob,
+
                                     'stunting' =>
                                         (int) $item->stunting,
 
@@ -705,6 +1062,25 @@ class AdminController extends Controller
             })
             ->values()
             ->all();
+    }
+
+    private function hasLockedHistory(
+        Stunting $stunting
+    ): bool {
+        return StuntingStatistic::query()
+            ->whereRaw(
+                'UPPER(TRIM(nama_puskesmas)) = ?',
+                [
+                    $this->puskesmasKey(
+                        $stunting->nama
+                    ),
+                ]
+            )
+            ->whereIn(
+                'tahun',
+                StuntingStatistic::LOCKED_YEARS
+            )
+            ->exists();
     }
 
     private function syncLatestStatus(

@@ -32,6 +32,9 @@
             --red: #e53e3e;
             --red-soft: #fff0f0;
 
+            --orange: #ea580c;
+            --orange-soft: #fff7ed;
+
             --yellow: #d69e2e;
             --yellow-soft: #fffbeb;
 
@@ -52,6 +55,7 @@
             --muted: #94a3b8;
 
             --red-soft: #2d1515;
+            --orange-soft: #321b0e;
             --yellow-soft: #2a1f00;
             --green-soft: #0f2318;
             --blue-soft: #0f1e3d;
@@ -478,7 +482,13 @@
             font-weight: 700;
         }
 
-        .preview-normal {
+        .preview-very-low {
+            color: var(--blue);
+            background: var(--blue-soft);
+            border-color: #93c5fd;
+        }
+
+        .preview-low {
             color: var(--green);
             background: var(--green-soft);
             border-color: #86efac;
@@ -491,6 +501,13 @@
         }
 
         .preview-high {
+            color: var(--orange);
+            background: var(--orange-soft);
+            border-color: #fdba74;
+        }
+
+        .preview-very-high,
+        .preview-invalid {
             color: #b91c1c;
             background: var(--red-soft);
             border-color: #fecaca;
@@ -607,9 +624,19 @@
             background: var(--green-soft);
         }
 
+        .badge-blue {
+            color: var(--blue);
+            background: var(--blue-soft);
+        }
+
         .badge-yellow {
             color: #92400e;
             background: var(--yellow-soft);
+        }
+
+        .badge-orange {
+            color: var(--orange);
+            background: var(--orange-soft);
         }
 
         .badge-red {
@@ -730,22 +757,12 @@
 
             <a
                 href="{{ route('admin.stuntings.index') }}"
-                class="nav-item {{ request()->routeIs('admin.stuntings.index')
+                class="nav-item {{ request()->routeIs('admin.stuntings.*')
                     ? 'active'
                     : '' }}"
             >
                 <span class="nav-icon">📋</span>
                 Data Stunting
-            </a>
-
-            <a
-                href="{{ route('admin.stuntings.import') }}"
-                class="nav-item {{ request()->routeIs('admin.stuntings.import*')
-                    ? 'active'
-                    : '' }}"
-            >
-                <span class="nav-icon">📥</span>
-                Import Excel
             </a>
 
             <div

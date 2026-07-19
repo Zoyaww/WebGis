@@ -5,8 +5,21 @@
 @section('page-title', 'Data Stunting')
 
 @section('topbar-actions')
+    @unless($tahunDikunci)
+        <a
+            href="{{ route('admin.stuntings.create', [
+                'tahun' => $tahunAktif,
+            ]) }}"
+            class="btn btn-primary"
+        >
+            ＋ Tambah Data
+        </a>
+    @endunless
+
     <a
-        href="{{ route('admin.stuntings.import.template') }}"
+        href="{{ route('admin.stuntings.import.template', [
+            'tahun' => $tahunAktif,
+        ]) }}"
         class="btn"
     >
         ⬇ Template Excel
@@ -14,7 +27,7 @@
 
     <a
         href="{{ route('admin.stuntings.import') }}"
-        class="btn btn-primary"
+        class="btn"
     >
         📥 Import Excel
     </a>
@@ -142,9 +155,9 @@
             Tahun {{ $tahunAktif }} hanya dapat dilihat dan tidak dapat
             diedit, dihapus, atau ditimpa melalui import Excel.
         @else
-            <strong>Pengelolaan melalui Excel.</strong>
-            Input manual telah dinonaktifkan. Penambahan dan pembaruan
-            data dilakukan melalui menu Import Excel.
+            <strong>Data tahun {{ $tahunAktif }} dapat dikelola.</strong>
+            Admin dapat menggunakan Tambah, Edit, Hapus, atau Import Excel.
+            Penghapusan hanya berlaku untuk data pada tahun yang sedang dipilih.
         @endif
     </div>
 
@@ -325,17 +338,25 @@
                                     <span class="badge badge-neutral">
                                         Belum ada data
                                     </span>
-                                @elseif ($status === 'Stunting')
+                                @elseif ($status === 'Sangat Tinggi')
                                     <span class="badge badge-red">
-                                        🔴 Stunting
+                                        🔴 Sangat Tinggi
                                     </span>
-                                @elseif ($status === 'Stunting Sedang')
+                                @elseif ($status === 'Tinggi')
+                                    <span class="badge badge-orange">
+                                        🟠 Tinggi
+                                    </span>
+                                @elseif ($status === 'Sedang')
                                     <span class="badge badge-yellow">
                                         🟡 Sedang
                                     </span>
-                                @else
+                                @elseif ($status === 'Rendah')
                                     <span class="badge badge-green">
-                                        🟢 Normal
+                                        🟢 Rendah
+                                    </span>
+                                @else
+                                    <span class="badge badge-blue">
+                                        🔵 Sangat Rendah
                                     </span>
                                 @endif
                             </td>
@@ -346,9 +367,53 @@
                                         🔒 Terkunci
                                     </span>
                                 @else
-                                    <span class="badge badge-green">
-                                        Excel
-                                    </span>
+                                    <div class="action-buttons">
+                                        <a
+                                            href="{{ route(
+                                                'admin.stuntings.edit',
+                                                [
+                                                    'stunting' => $item,
+                                                    'tahun' => $tahunAktif,
+                                                ]
+                                            ) }}"
+                                            class="btn"
+                                        >
+                                            {{ $statistik
+                                                ? '✏️ Edit'
+                                                : '＋ Isi Data' }}
+                                        </a>
+
+                                        @if ($statistik)
+                                            <form
+                                                method="POST"
+                                                action="{{ route(
+                                                    'admin.stuntings.destroy',
+                                                    $item
+                                                ) }}"
+                                                onsubmit="
+                                                    return confirm(
+                                                        'Hapus data {{ addslashes($item->nama) }} tahun {{ $tahunAktif }}? Data tahun lainnya tidak ikut terhapus.'
+                                                    );
+                                                "
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <input
+                                                    type="hidden"
+                                                    name="tahun"
+                                                    value="{{ $tahunAktif }}"
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-danger"
+                                                >
+                                                    🗑️ Hapus
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 @endif
                             </td>
                         </tr>
